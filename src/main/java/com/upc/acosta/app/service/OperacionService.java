@@ -79,7 +79,10 @@ public class OperacionService implements IOperacionService {
                                     return new FlotaDetalleDTOResponse(
                                             detalle.getId(),
                                             nombreConductor,
+                                            detalle.getConductor().getBrevete(),
+                                            empleado.getDni(),
                                             detalle.getCamion().getPlaca(),
+                                            detalle.getCamion().getNumeroTuce(),
                                             detalle.getRol()
                                     );
                                 })
@@ -158,6 +161,37 @@ public class OperacionService implements IOperacionService {
         Operacion operacion = operacionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Operación con ID: " + id + " no encontrada"));
         return entityToDetalleResponse(operacion);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String buscarCodigoXId(Long id){
+        return operacionRepository.buscarCodigoXId(id).orElseThrow(()->new NotFoundException("El codigo de la operación con ID:" + id + " no ha sido encontrado"));
+    }
+
+    @Override
+    @Transactional
+    public void cancelarOperacion(Long id, String observacion) {
+        //Buscamos la operacion por id
+        Operacion operacion = operacionRepository.findById(id).orElseThrow(()->new NotFoundException("La operación con ID: " + id + " no ha sido encontrada"));
+        EstadoOperacion estado = operacion.getEstado();
+
+        //Validamos que la operación no haya sido cancelada previamente
+        if(EstadoOperacion.CANCELADO.equals(estado)){
+            throw new BadRequestException("La operación ya ha sido cancelada");
+        }
+
+        //Validamos que la operacion sea diferente ha iniciado o terminado
+        if(EstadoOperacion.INICIADO.equals(estado) || EstadoOperacion.TERMINADO.equals(estado)){
+            throw new BadRequestException("La operación ya ha iniciado o terminado y no puede ser cancelada");
+        }
+
+        //Setteamos la observacion
+        operacion.setObservacion(observacion);
+        operacion.setEstado(EstadoOperacion.CANCELADO);
+
+        //Guardamos los cambios
+        operacionRepository.save(operacion);
     }
 
     private ResultadoOrigen resolverResultadoOrigen(ResultadoOrigen resultado) {

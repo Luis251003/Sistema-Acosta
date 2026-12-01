@@ -1,7 +1,10 @@
 package com.upc.acosta.app.service;
 
+import com.upc.acosta.app.dto.UbigeoCompletoDTOResponse;
 import com.upc.acosta.app.dto.UbigeoDTOResponse;
 import com.upc.acosta.app.entity.UbigeoDepartamento;
+import com.upc.acosta.app.entity.UbigeoDistrito;
+import com.upc.acosta.app.error.NotFoundException;
 import com.upc.acosta.app.repository.IUbigeoDepartamentoRepository;
 import com.upc.acosta.app.repository.IUbigeoDistritoRepository;
 import com.upc.acosta.app.repository.IUbigeoProvinciaRepository;
@@ -58,5 +61,14 @@ public class UbigeoService implements IUbigeoService {
         return ubigeoDistritoRepository.findByUbigeoProvinciaId(idProvincia).stream()
                 .map(distrito -> new UbigeoDTOResponse(distrito.getId(), distrito.getDistrito(),distrito.getUbigeo()))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public UbigeoCompletoDTOResponse detallarUbigeo(String ubigeo) {
+        UbigeoDistrito ubigeoDistrito = ubigeoDistritoRepository.findByUbigeo(ubigeo).orElseThrow(()->new NotFoundException("El ubigeo con ID: " + ubigeo + " no ha sido encontrado"));
+        String distrito = ubigeoDistrito.getDistrito();
+        String provincia = ubigeoDistrito.getUbigeoProvincia().getProvincia();
+        String departamento = ubigeoDistrito.getUbigeoProvincia().getUbigeoDepartamento().getDepartamento();
+        return new UbigeoCompletoDTOResponse(ubigeo,distrito,provincia,departamento);
     }
 }

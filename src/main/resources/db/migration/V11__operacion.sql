@@ -26,8 +26,6 @@ CREATE TABLE IF NOT EXISTS tb_operaciones (
     id_operacion BIGINT NOT NULL AUTO_INCREMENT,
     id_codigo_operacion BIGINT NOT NULL,
     fecha_recojo_programado DATE NOT NULL,
-    fecha_entrega_programada DATE NULL,
-    hora_entrega_programada TIME(6) NULL,
     token_seguimiento CHAR(36) NOT NULL,
     metodo_resolucion VARCHAR(20) NOT NULL,
     observacion VARCHAR(300) NULL,

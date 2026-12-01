@@ -54,12 +54,6 @@ public class Operacion {
     @Column(name = "fecha_recojo_programado", nullable = false)
     private LocalDate fechaRecojoProgramado;
 
-    @Column(name = "fecha_entrega_programada")
-    private LocalDate fechaEntregaProgramada;
-
-    @Column(name = "hora_entrega_programada")
-    private LocalTime horaEntregaProgramada;
-
     @Column(name = "token_seguimiento", unique = true,
             nullable = false, length = 36)
     private String tokenSeguimiento;
