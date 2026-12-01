@@ -23,7 +23,6 @@ public class Flota {
     @Column(name = "id_flota")
     private Long id;
 
-    @NotNull
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_operacion", nullable = false, unique = true)
     private Operacion operacion;

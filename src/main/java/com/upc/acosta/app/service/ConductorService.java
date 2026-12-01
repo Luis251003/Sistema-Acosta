@@ -65,7 +65,7 @@ public class ConductorService implements IConductorService {
         );
     }
 
-    private ConductorSeleccionadoDTOResponse conductorSeleccionadoToResponse(ConductorDTOResponse datos,boolean disponible){
+    private ConductorSeleccionadoDTOResponse conductorSeleccionadoToResponse(ConductorDTOResponse datos,boolean disponible,String urlFoto){
         return new ConductorSeleccionadoDTOResponse(
                 datos.id(),
                 datos.nombre(),
@@ -73,7 +73,7 @@ public class ConductorService implements IConductorService {
                 datos.telefono(),
                 datos.dni(),
                 datos.brevete(),
-                datos.fotoUrl(),
+                urlFoto,
                 datos.tipoConductor(),
                 datos.habilitado(),
                 disponible
@@ -188,10 +188,12 @@ public class ConductorService implements IConductorService {
 
     @Override
     public ConductorSeleccionadoDTOResponse buscarXBreveteAndDisponibilidad(String brevete, Long idOperacion) {
-
+        //Buscamos al conductor por brevete
         Conductor conductor = conductorRepository.findByBrevete(brevete.trim())
                 .orElseThrow(() -> new NotFoundException("Conductor con brevete: " + brevete + " no encontrado"));
+        //Actualizamos los estados de los documentos
         documentoService.actualizarEstadosDocumentos(conductor.getId(), RolDocumento.CONDUCTOR);
+        //Buscamos al conductor registrado
         Conductor conductorSaved = conductorRepository.findById(conductor.getId())
                 .orElseThrow(() -> new NotFoundException("Conductor con ID: " + conductor.getId() + " no encontrado"));
         return buscarDisponibilidad(conductorSaved,idOperacion);
@@ -238,24 +240,27 @@ public class ConductorService implements IConductorService {
     }
 
     private ConductorSeleccionadoDTOResponse buscarDisponibilidad(Conductor conductor,Long idOperacion){
-
+        //Buscamos la operacion por ID
         Operacion operacion = operacionRepository.findById(idOperacion)
                 .orElseThrow(() -> new NotFoundException("Operación con ID: " + idOperacion + " no encontrada"));
-
+        //Buscamos la fecha de recojo
         LocalDate fechaRecojo = operacion.getFechaRecojoProgramado();
         if (fechaRecojo == null) {
             throw new BadRequestException(
                     "La operación con ID: " + idOperacion + " no tiene una fecha de entrega programada"
             );
         }
-
+        //Buscamos la disponibilidad del conductor
         boolean disponible = !flotaRepository.existsAsignacionConductorEnFecha(
                         conductor.getId(),
                         fechaRecojo,
                         operacion.getId()
                 );
+        //Obtenemos la URL de la foto
+        String urlFoto = obtenerURLFoto(conductor.getId());
+
         ConductorDTOResponse datos = entityToResponse(conductor);
-        return conductorSeleccionadoToResponse(datos,disponible);
+        return conductorSeleccionadoToResponse(datos,disponible,urlFoto);
 
     }
 

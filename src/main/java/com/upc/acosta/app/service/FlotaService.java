@@ -5,6 +5,7 @@ import com.upc.acosta.app.dto.FlotaDetalleDTORequest;
 import com.upc.acosta.app.dto.FlotaDetalleDTOResponse;
 import com.upc.acosta.app.dto.FlotaDTOResponse;
 import com.upc.acosta.app.entity.*;
+import com.upc.acosta.app.entity.tipos.EstadoOperacion;
 import com.upc.acosta.app.entity.tipos.RolDocumento;
 import com.upc.acosta.app.entity.tipos.RolFlota;
 import com.upc.acosta.app.error.BadRequestException;
@@ -40,7 +41,10 @@ public class FlotaService implements IFlotaService {
                     return new FlotaDetalleDTOResponse(
                             detalle.getId(),
                             nombreConductor,
+                            detalle.getConductor().getBrevete(),
+                            empleado.getDni(),
                             detalle.getCamion().getPlaca(),
+                            detalle.getCamion().getNumeroTuce(),
                             detalle.getRol()
                     );
                 })
@@ -52,6 +56,7 @@ public class FlotaService implements IFlotaService {
     @Override
     @Transactional
     public FlotaDTOResponse registrar(FlotaDTORequest flota) {
+        //Validamos la solicitud de flota
         validarSolicitud(flota);
 
         //Buscamos a la operacion por ID
@@ -67,10 +72,12 @@ public class FlotaService implements IFlotaService {
             );
         }
 
+        //Validamos la disponibilidad de la flota según la operación
         validarDisponibilidad(operacion, flota);
 
         //Construimos una nueva flota
         Flota nuevaFlota = new Flota(operacion);
+
         //Agregamos los detalle de la flota
         agregarDetalle(nuevaFlota, flota.principal());
         if (flota.secundario() != null) {
@@ -79,6 +86,11 @@ public class FlotaService implements IFlotaService {
 
         //Registramos la flota
         Flota flotaRegistrada = flotaRepo.save(nuevaFlota);
+
+        //Actualizamos el estado de la operacion
+        operacion.setEstado(EstadoOperacion.CON_FLOTA);
+        operacionRepo.save(operacion);
+
         return entityToResponse(flotaRegistrada);
     }
 

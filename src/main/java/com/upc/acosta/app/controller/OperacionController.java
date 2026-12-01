@@ -2,11 +2,9 @@ package com.upc.acosta.app.controller;
 
 import com.upc.acosta.app.dto.*;
 import com.upc.acosta.app.entity.tipos.EstadoOperacion;
-import com.upc.acosta.app.entity.tipos.TipoVehiculo;
 import com.upc.acosta.app.security.UsuarioPrincipal;
 import com.upc.acosta.app.service.interfaces.ICodigoOperacionService;
 import com.upc.acosta.app.service.interfaces.IOperacionService;
-import com.upc.acosta.app.service.interfaces.IPuntoOrigenService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,7 +23,6 @@ public class OperacionController {
 
     private final ICodigoOperacionService codigoService;
     private final IOperacionService operacionService;
-    private final IPuntoOrigenService puntoOrigenService;
 
     @GetMapping("/codigo-nuevo")
     public ResponseEntity<?> codigoNuevo(@AuthenticationPrincipal UsuarioPrincipal user) {
@@ -50,6 +47,12 @@ public class OperacionController {
         return ResponseEntity.ok(operacion);
     }
 
+    @GetMapping("/{id}/codigo")
+    public ResponseEntity<?> obtenerCodigoPorId(@PathVariable Long id){
+        String codigo = operacionService.buscarCodigoXId(id);
+        return  ResponseEntity.ok(codigo);
+    }
+
     @PostMapping
     public ResponseEntity<?> registrar(@RequestBody @Valid OperacionDTORequest request,
                                        @AuthenticationPrincipal UsuarioPrincipal user) {
@@ -61,6 +64,12 @@ public class OperacionController {
                                         @RequestBody @Valid OperacionDTORequest request,
                                         @AuthenticationPrincipal UsuarioPrincipal user) {
         return ResponseEntity.ok(operacionService.actualizar(request, id, user.getId()));
+    }
+
+    @PutMapping("/{id}/cancelar")
+    public ResponseEntity<?> cancelar(@PathVariable Long id, @RequestBody String observacion){
+        operacionService.cancelarOperacion(id,observacion);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
 }
