@@ -20,8 +20,9 @@ public class Viaje {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_viaje")
-    private Long idViaje;
+    private Long id;
 
+    // Se debe modiciar a not null
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private EstadoViaje estado = EstadoViaje.PROGRAMADO;
@@ -74,11 +75,11 @@ public class Viaje {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Viaje viaje = (Viaje) o;
-        return Objects.equals(idViaje, viaje.idViaje);
+        return Objects.equals(id, viaje.id);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(idViaje);
+        return Objects.hashCode(id);
     }
 }

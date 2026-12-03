@@ -1,5 +1,6 @@
 package com.upc.acosta.app.exception;
 
+import com.upc.acosta.app.error.ArchivoInvalidoException;
 import com.upc.acosta.app.error.BadRequestException;
 import com.upc.acosta.app.error.DataExistException;
 import com.upc.acosta.app.error.NotFoundException;
@@ -85,6 +86,15 @@ public class GlobalExceptionHandler {
         error.put("error","Error de conflicto de datos");
         error.put("message",exc.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    //En caso de error con un archvo
+    @ExceptionHandler(ArchivoInvalidoException.class)
+    public ResponseEntity<?> ArchivoInvalidoException(ArchivoInvalidoException exc){
+        Map<String,String> error = new HashMap<>();
+        error.put("error","Error de archivo");
+        error.put("message",exc.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

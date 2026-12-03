@@ -19,6 +19,8 @@ import com.upc.acosta.app.service.interfaces.IArchivoService;
 import com.upc.acosta.app.service.interfaces.IConductorService;
 import com.upc.acosta.app.service.interfaces.IDocumentoService;
 import com.upc.acosta.app.specification.ConductorSpecification;
+import com.upc.acosta.app.utils.archivos.FotoUtils;
+import com.upc.acosta.app.utils.archivos.PoliticaImagen;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -45,6 +48,7 @@ public class ConductorService implements IConductorService {
     private final ITipoDocumentoRepository iTipoDocumentoRepository;
     private final IArchivoService archivoService;
     private final IDocumentoService documentoService;
+    private final FotoUtils fotoUtils;
 
     //METODO DE MAPEO
     private ConductorDTOResponse entityToResponse(Conductor bean){
@@ -209,10 +213,11 @@ public class ConductorService implements IConductorService {
         Conductor conductor = conductorRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Conductor con ID: " + id + " no encontrado"));
         //VALIDAMOS LA FOTO
-        validarFoto(foto);
+        fotoUtils.validar(foto, PoliticaImagen.FOTO_PERFIL);
 
         //SUBIMOS LA FOTO
-        String fotoKey = archivoService.subirFoto(foto);
+        String folder = "/conductor/".concat(UUID.randomUUID().toString());
+        String fotoKey = archivoService.subirFoto(foto, folder);
 
         //VALIDAMOS QUE NO HAYA FOTO
         if (conductor.getFotoUrl() != null) {
@@ -262,31 +267,5 @@ public class ConductorService implements IConductorService {
         ConductorDTOResponse datos = entityToResponse(conductor);
         return conductorSeleccionadoToResponse(datos,disponible,urlFoto);
 
-    }
-
-    private void validarFoto(MultipartFile archivo) {
-
-        if (archivo == null || archivo.isEmpty()) {
-            throw new BadRequestException(
-                    "La fotografía es obligatoria"
-            );
-        }
-
-        String contentType = archivo.getContentType();
-
-        if (!List.of(
-                "image/jpeg",
-                "image/png"
-        ).contains(contentType)) {
-            throw new BadRequestException(
-                    "La fotografía debe ser JPG o PNG"
-            );
-        }
-
-        if (archivo.getSize() > 5 * 1024 * 1024) {
-            throw new BadRequestException(
-                    "La fotografía no puede superar los 5 MB"
-            );
-        }
     }
 }
