@@ -51,6 +51,9 @@ public class Operacion {
     @OneToOne(mappedBy = "operacion")
     private Flota flota;
 
+    @OneToOne(mappedBy = "operacion")
+    private DespachoAduanero despachoAduanero;
+
     @Column(name = "fecha_recojo_programado", nullable = false)
     private LocalDate fechaRecojoProgramado;
 

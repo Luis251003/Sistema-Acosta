@@ -4,7 +4,7 @@ public enum EstadoOperacion {
     REGISTRADO,
     CON_FLOTA,
     EN_REVISION,
-    REVISADO,
+    PROGRAMADO,
     INICIADO,
     TERMINADO,
     CANCELADO

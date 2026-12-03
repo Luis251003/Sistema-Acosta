@@ -1,11 +1,13 @@
 package com.upc.acosta.app.entity;
 
-import com.upc.acosta.app.entity.tipos.TipoEvento;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -18,33 +20,56 @@ public class EventoOperacion {
     @Column(name = "id_evento_operacion")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_operacion")
-    private Operacion operacion;
+    @Column(name = "fecha_hora_evento", nullable = false)
+    private LocalDateTime fechaHoraEvento;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_evento", nullable = false, length = 20)
-    private TipoEvento tipoEvento;
+    @Column(nullable = false, precision = 10, scale = 7)
+    private BigDecimal latitud;
 
-    @Column(name = "timestamp", nullable = false)
-    private LocalDateTime timestamp;
+    @Column(nullable = false, precision = 10, scale = 7)
+    private BigDecimal longitud;
 
-    @Column(name = "observacion")
+    @Column(name = "observacion", length = 1000)
     private String observacion;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public EventoOperacion(Operacion operacion, TipoEvento tipoEvento, LocalDateTime timestamp, String observacion) {
-        this.operacion = operacion;
+    @Column(name = "uuid_registro", nullable = false, unique = true, updatable = false)
+    private String uuidRegistro;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_viaje",nullable = false)
+    private Viaje viaje;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_tipo_evento", nullable = false)
+    private TipoEvento tipoEvento;
+
+    public EventoOperacion(LocalDateTime fechaHoraEvento, BigDecimal latitud, BigDecimal longitud, String uuidRegistro, Viaje viaje, TipoEvento tipoEvento){
+        this.fechaHoraEvento = fechaHoraEvento;
+        this.latitud = latitud;
+        this.longitud = longitud;
+        this.uuidRegistro = uuidRegistro;
+        this.viaje = viaje;
         this.tipoEvento = tipoEvento;
-        this.timestamp = timestamp;
-        this.observacion = observacion;
     }
 
     //METODO PARA CONFIGURAR LOS VALORES ANTES DE PERSISTIR
     @PrePersist
     private void configurar(){
         this.createdAt = LocalDateTime.now();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        EventoOperacion that = (EventoOperacion) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
     }
 }

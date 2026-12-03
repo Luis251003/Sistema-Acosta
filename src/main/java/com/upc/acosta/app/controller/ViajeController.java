@@ -1,20 +1,28 @@
 package com.upc.acosta.app.controller;
 
+import com.upc.acosta.app.dto.EventoDTORequest;
+import com.upc.acosta.app.dto.EventoDTOResponse;
+import com.upc.acosta.app.service.EventoService;
 import com.upc.acosta.app.service.ViajeService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/viaje")
 public class ViajeController {
 
     private final ViajeService viajeService;
+    private final EventoService eventoService;
 
-    public ViajeController(ViajeService viajeService){
+    public ViajeController(ViajeService viajeService, EventoService eventoService){
         this.viajeService = viajeService;
+        this.eventoService = eventoService;
     }
 
     @GetMapping("/conductor/{id}")
@@ -25,6 +33,29 @@ public class ViajeController {
     @GetMapping("/{id}")
     public ResponseEntity<?> buscarXId(@PathVariable Long id){
         return ResponseEntity.ok((viajeService.buscarXIdViaje(id)));
+    }
+
+    // REGISTRAR EVENTOS DEL VIAJE
+
+    @PostMapping("/{idViaje}/iniciarViaje")
+    public ResponseEntity<?> iniciarViaje(
+            @PathVariable Long idViaje,
+            @RequestBody @Valid EventoDTORequest datos
+    ){
+        EventoDTOResponse resultado = eventoService.iniciarViaje(idViaje,datos);
+        return ResponseEntity.status(HttpStatus.CREATED).body(resultado);
+    }
+
+    @PostMapping(value = "/{idViaje}/evento",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> registrar(
+            @PathVariable Long idViaje,
+            @RequestPart("datos") @Valid EventoDTORequest datos,
+            @RequestPart(value = "fotos", required = false) List<MultipartFile> fotos) {
+
+        EventoDTOResponse resultado = eventoService.registrarEvento(idViaje,datos,fotos);
+
+        // 201 si se creó, 200 si el uuidRegistro ya existía (reintento de la app)
+        return ResponseEntity.status(HttpStatus.CREATED).body(resultado);
     }
 
 }
