@@ -1,5 +1,6 @@
 package com.upc.acosta.app.service.interfaces;
 
+import com.upc.acosta.app.dto.EventoItemDTOResponse;
 import com.upc.acosta.app.dto.ViajeDTOResponse;
 import com.upc.acosta.app.dto.ViajeDetalleDTOResponse;
 

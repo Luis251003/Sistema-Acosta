@@ -35,6 +35,11 @@ public class ViajeController {
         return ResponseEntity.ok((viajeService.buscarXIdViaje(id)));
     }
 
+    @GetMapping("/{id}/lineaTiempo")
+    public ResponseEntity<?> listarEventosXViaje(@PathVariable Long id){
+        return ResponseEntity.ok(eventoService.listarEventosXViaje(id));
+    }
+
     // REGISTRAR EVENTOS DEL VIAJE
 
     @PostMapping("/{idViaje}/iniciarViaje")

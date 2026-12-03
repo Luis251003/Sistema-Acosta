@@ -2,6 +2,7 @@ package com.upc.acosta.app.service;
 
 import com.upc.acosta.app.dto.EventoDTORequest;
 import com.upc.acosta.app.dto.EventoDTOResponse;
+import com.upc.acosta.app.dto.EventoItemDTOResponse;
 import com.upc.acosta.app.entity.*;
 import com.upc.acosta.app.entity.tipos.CodigoEvento;
 import com.upc.acosta.app.entity.tipos.EstadoOperacion;
@@ -16,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -141,6 +144,51 @@ public class EventoService implements IEventoService {
 
         // 5. Devolvemos datos de respuesta
         return toDTOResponse(eventoResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EventoItemDTOResponse> listarEventosXViaje(Long id) {
+        List<TipoEvento> hitos = tipoEventoRepository.findByEsHitoTrueOrderByOrdenSecuenciaAsc();
+        List<EventoOperacion> eventosRegistrados = eventoRepository.findAllByViaje_IdOrderByFechaHoraEventoAsc(id);
+
+        Map<CodigoEvento, EventoOperacion> eventosPorTipo = new HashMap<>();
+        for (EventoOperacion evento : eventosRegistrados) {
+            if (evento.getTipoEvento().getEsHito()) {
+                eventosPorTipo.put(evento.getTipoEvento().getCodigo(), evento);
+            }
+        }
+
+        Integer ultimoOrdenRegistrado = hitos.stream()
+                .filter(tipo -> eventosPorTipo.containsKey(tipo.getCodigo()))
+                .map(TipoEvento::getOrdenSecuencia)
+                .filter(Objects::nonNull)
+                .max(Integer::compareTo)
+                .orElse(null);
+
+        List<EventoItemDTOResponse> respuesta = new ArrayList<>();
+        boolean actualAsignado = false;
+        for (TipoEvento tipo : hitos) {
+            EventoOperacion evento = eventosPorTipo.get(tipo.getCodigo());
+            String estado;
+            if (evento != null) {
+                estado = "Completado";
+            } else if (!actualAsignado
+                    && tipo.getOrdenSecuencia() != null
+                    && (ultimoOrdenRegistrado == null || tipo.getOrdenSecuencia() > ultimoOrdenRegistrado)) {
+                estado = "Actual";
+                actualAsignado = true;
+            } else {
+                estado = "Pendiente";
+            }
+
+            respuesta.add(new EventoItemDTOResponse(
+                    tipo.getNombre(),
+                    estado,
+                    evento == null ? null : evento.getFechaHoraEvento()
+            ));
+        }
+        return respuesta;
     }
 
     private void validarEventoNoRegistrado(String uuidRegistro) {

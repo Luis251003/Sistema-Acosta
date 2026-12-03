@@ -1,10 +1,6 @@
 package com.upc.acosta.app.service;
 
-import com.upc.acosta.app.dto.ContenedorDTOResponse;
-import com.upc.acosta.app.dto.UbicacionDTOResponse;
-import com.upc.acosta.app.dto.UbigeoCompletoDTOResponse;
-import com.upc.acosta.app.dto.ViajeDTOResponse;
-import com.upc.acosta.app.dto.ViajeDetalleDTOResponse;
+import com.upc.acosta.app.dto.*;
 import com.upc.acosta.app.entity.DespachoAduanero;
 import com.upc.acosta.app.entity.Operacion;
 import com.upc.acosta.app.entity.Ubicacion;
