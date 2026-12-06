@@ -2,6 +2,9 @@ package com.upc.acosta.app.controller;
 
 import com.upc.acosta.app.dto.EventoDTORequest;
 import com.upc.acosta.app.dto.EventoDTOResponse;
+import com.upc.acosta.app.dto.EventoIncidenciaDTORequest;
+import com.upc.acosta.app.dto.EventoParadaDTORequest;
+import com.upc.acosta.app.dto.EventoTraficoDTORequest;
 import com.upc.acosta.app.security.UsuarioPrincipal;
 import com.upc.acosta.app.service.EventoService;
 import com.upc.acosta.app.service.ViajeService;
@@ -54,7 +57,7 @@ public class ViajeController {
     }
 
     @PostMapping(value = "/{idViaje}/evento",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> registrar(
+    public ResponseEntity<?> registrarEvento(
             @PathVariable Long idViaje,
             @RequestPart("datos") @Valid EventoDTORequest datos,
             @RequestPart(value = "fotos", required = false) List<MultipartFile> fotos) {
@@ -62,6 +65,36 @@ public class ViajeController {
         EventoDTOResponse resultado = eventoService.registrarEvento(idViaje,datos,fotos);
 
         // 201 si se creó, 200 si el uuidRegistro ya existía (reintento de la app)
+        return ResponseEntity.status(HttpStatus.CREATED).body(resultado);
+    }
+
+    @PostMapping(value = "/{idViaje}/evento/parada", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> registrarEventoParada(
+            @PathVariable Long idViaje,
+            @RequestPart("datos") @Valid EventoParadaDTORequest datos,
+            @RequestPart(value = "fotos", required = false) List<MultipartFile> fotos) {
+
+        EventoDTOResponse resultado = eventoService.registrarEventoParada(idViaje, datos, fotos);
+        return ResponseEntity.status(HttpStatus.CREATED).body(resultado);
+    }
+
+    @PostMapping(value = "/{idViaje}/evento/trafico", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> registrarEventoTrafico(
+            @PathVariable Long idViaje,
+            @RequestPart("datos") @Valid EventoTraficoDTORequest datos,
+            @RequestPart(value = "fotos", required = false) List<MultipartFile> fotos) {
+
+        EventoDTOResponse resultado = eventoService.registrarEventoTrafico(idViaje, datos, fotos);
+        return ResponseEntity.status(HttpStatus.CREATED).body(resultado);
+    }
+
+    @PostMapping(value = "/{idViaje}/evento/incidencia", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> registrarEventoIncidencia(
+            @PathVariable Long idViaje,
+            @RequestPart("datos") @Valid EventoIncidenciaDTORequest datos,
+            @RequestPart(value = "fotos", required = false) List<MultipartFile> fotos) {
+
+        EventoDTOResponse resultado = eventoService.registrarEventoIncidencia(idViaje, datos, fotos);
         return ResponseEntity.status(HttpStatus.CREATED).body(resultado);
     }
 

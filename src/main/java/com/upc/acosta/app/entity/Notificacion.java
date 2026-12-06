@@ -53,7 +53,10 @@ public class Notificacion {
     private EstadoPush estadoPush = EstadoPush.PENDIENTE;
 
     @Column(name = "intentos_push", nullable = false)
-    private int intentosPush = 0;
+    private Integer intentosPush = 0;
+
+    @Column(name = "enviado_at",nullable = false)
+    private LocalDateTime enviadoAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

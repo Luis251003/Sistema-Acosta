@@ -11,6 +11,7 @@ import com.upc.acosta.app.error.NotFoundException;
 import com.upc.acosta.app.repository.*;
 import com.upc.acosta.app.service.interfaces.INotificacionService;
 import jakarta.persistence.EntityNotFoundException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Service
 public class NotificacionService implements INotificacionService {
 
@@ -55,6 +57,9 @@ public class NotificacionService implements INotificacionService {
                 n.setMensaje(mensaje(event.tipo(), op));
                 notificacionRepository.save(n);
                 idsCreados.add(n.getId());   // el id ya está asignado tras el save
+            }else {
+                log.warn("Conductor {} sin usuario activo: no se genera notificación de la operación {}",
+                        c.getId(), op.getId());
             }
         }
         return idsCreados;

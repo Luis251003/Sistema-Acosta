@@ -8,6 +8,5 @@ import java.util.Optional;
 
 public interface IDispositivoUsuarioRepository extends JpaRepository<DispositivoUsuario, Long> {
     Optional<DispositivoUsuario> findByTokenFcm(String tokenFcm);
-
     List<DispositivoUsuario> findByUsuarioIdAndActivoTrue(Long idUsuario);
 }

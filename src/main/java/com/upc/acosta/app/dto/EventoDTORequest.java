@@ -1,6 +1,6 @@
 package com.upc.acosta.app.dto;
 
-import com.upc.acosta.app.entity.tipos.CodigoEvento;
+import com.upc.acosta.app.entity.tipos.*;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -26,5 +26,6 @@ public record EventoDTORequest (
 
     @Size(max = 1000, message = "La observación no puede tener más de 1000 caracteres")
     String observacion
+
 ){
 }

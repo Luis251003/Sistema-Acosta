@@ -22,7 +22,6 @@ public class Viaje {
     @Column(name = "id_viaje")
     private Long id;
 
-    // Se debe modiciar a not null
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private EstadoViaje estado = EstadoViaje.PROGRAMADO;
