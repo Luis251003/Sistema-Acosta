@@ -1,6 +1,7 @@
 package com.upc.acosta.app.service;
 
 import com.upc.acosta.app.entity.DispositivoUsuario;
+import com.upc.acosta.app.entity.Usuario;
 import com.upc.acosta.app.repository.IDispositivoUsuarioRepository;
 import com.upc.acosta.app.repository.IUsuarioRepository;
 import com.upc.acosta.app.service.interfaces.IDispositivoService;
@@ -21,10 +22,12 @@ public class DispositivoService implements IDispositivoService {
     @Override
     @Transactional
     public void registrar(Long idUsuario, String token) {
-        DispositivoUsuario d = dispositivoUsuarioRepository.findByTokenFcm(token)
-        .orElseGet(DispositivoUsuario::new);   // si el token ya existe, se reasigna
+
+        Usuario usuario = usuarioRepository.getReferenceById(idUsuario);
+
+        DispositivoUsuario d = dispositivoUsuarioRepository.findByTokenFcm(token).orElseGet(DispositivoUsuario::new);   // si el token ya existe, se reasigna
         d.setTokenFcm(token);
-        d.setUsuario(usuarioRepository.getReferenceById(idUsuario));
+        d.setUsuario(usuario);
         d.setActivo(true);
         dispositivoUsuarioRepository.save(d);
     }

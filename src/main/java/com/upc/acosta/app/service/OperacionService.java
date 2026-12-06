@@ -5,6 +5,7 @@ import com.upc.acosta.app.entity.*;
 import com.upc.acosta.app.entity.tipos.EstadoOperacion;
 import com.upc.acosta.app.entity.tipos.EstadoReserva;
 import com.upc.acosta.app.entity.tipos.MetodoResolucion;
+import com.upc.acosta.app.entity.tipos.TipoConductor;
 import com.upc.acosta.app.entity.tipos.TipoNotificacion;
 import com.upc.acosta.app.error.BadRequestException;
 import com.upc.acosta.app.error.NotFoundException;
@@ -13,12 +14,14 @@ import com.upc.acosta.app.service.interfaces.*;
 import com.upc.acosta.app.specification.OperacionSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -30,6 +33,7 @@ public class OperacionService implements IOperacionService {
     private final ICodigoOperacionRepository codigoOperacionRepository;
     private final IPuntoOrigenRepository puntoOrigenRepository;
     private final IFlotaRepository flotaRepository;
+    private final IViajeRepository viajeRepository;
 
     private final ICodigoOperacionService codigoOperacionService;
     private final IClienteService clienteService;
@@ -152,7 +156,21 @@ public class OperacionService implements IOperacionService {
         ResultadoOrigen resultadoOrigen = resolverResultadoOrigen(bean.resultadoOrigen());
 
         aplicarDatosEditables(operacion, bean, cliente, ubicacionPartida, ubicacionDestino, resultadoOrigen);
-        return entityToResponse(operacionRepository.saveAndFlush(operacion));
+        Operacion operacionSaved = operacionRepository.saveAndFlush(operacion);
+
+        // Manejar notificaciones
+        boolean estabaProgramada = operacion.getEstado() == EstadoOperacion.PROGRAMADO;
+
+        boolean cambioRelevante =
+                !Objects.equals(operacion.getFechaRecojoProgramado(), operacionSaved.getFechaRecojoProgramado())
+                        || !Objects.equals(operacion.getPartida(), operacionSaved.getPartida())
+                        || !Objects.equals(operacion.getDestino(), operacionSaved.getDestino());
+
+        // Solo se avisa si el conductor ya sabía del servicio
+        if (estabaProgramada && cambioRelevante) {
+            publicar(operacion.getId(), TipoNotificacion.SERVICIO_MODIFICADO, idsConductores(operacion));
+        }
+        return entityToResponse(operacionSaved);
     }
 
     @Override
@@ -173,22 +191,44 @@ public class OperacionService implements IOperacionService {
     }
 
     // METODOS DE NOTIFICACION
-
     @Override
     @Transactional
     public void programarOperacion(Long idOperacion) {
-        // Obtener operacion por ID
         Operacion operacion = operacionRepository.findById(idOperacion)
                 .orElseThrow(() -> new NotFoundException("Operación con ID: " + idOperacion + " no encontrada"));
 
-        // Modificamos el estado de la operación
-        operacion.setEstado(EstadoOperacion.PROGRAMADO);
+        if (operacion.getEstado() != EstadoOperacion.CON_FLOTA) {
+            throw new BadRequestException("La operación debe tener una flota asignada y no estar programada para poder programarse");
+        }
 
-        // Guaradamos la operación
-        operacionRepository.save(operacion);
+        Flota flota = operacion.getFlota();
+        if (flota == null || flota.getDetalles().isEmpty()) {
+            throw new BadRequestException("La operación no tiene detalles de flota para programar");
+        }
 
-        // Publicamos el evento
-        publicar(operacion.getId(),TipoNotificacion.SERVICIO_PROGRAMADO,idsConductores(operacion));
+        List<Viaje> viajes = flota.getDetalles().stream()
+                .filter(detalle -> detalle.getConductor().getTipoConductor() == TipoConductor.INTERNO)
+                .map(detalle -> {
+                    Viaje viaje = new Viaje();
+                    viaje.setFlotaDetalle(detalle);
+                    return viaje;
+                })
+                .toList();
+
+        try {
+            if (!viajes.isEmpty()) {
+                viajeRepository.saveAllAndFlush(viajes);
+            }
+            operacion.setEstado(EstadoOperacion.PROGRAMADO);
+            operacionRepository.saveAndFlush(operacion);
+        } catch (DataAccessException e) {
+            throw new BadRequestException(
+                    "No se pudo registrar los viajes ni programar la operación. No se realizaron cambios.",
+                    e
+            );
+        }
+
+        publicar(operacion.getId(), TipoNotificacion.SERVICIO_PROGRAMADO, idsConductores(operacion));
     }
 
     @Override

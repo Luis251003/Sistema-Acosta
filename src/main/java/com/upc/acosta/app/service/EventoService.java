@@ -3,10 +3,17 @@ package com.upc.acosta.app.service;
 import com.upc.acosta.app.dto.EventoDTORequest;
 import com.upc.acosta.app.dto.EventoDTOResponse;
 import com.upc.acosta.app.dto.EventoItemDTOResponse;
+import com.upc.acosta.app.dto.EventoIncidenciaDTORequest;
+import com.upc.acosta.app.dto.EventoParadaDTORequest;
+import com.upc.acosta.app.dto.EventoTraficoDTORequest;
 import com.upc.acosta.app.entity.*;
 import com.upc.acosta.app.entity.tipos.CodigoEvento;
+import com.upc.acosta.app.entity.tipos.CausaTrafico;
 import com.upc.acosta.app.entity.tipos.EstadoOperacion;
 import com.upc.acosta.app.entity.tipos.EstadoViaje;
+import com.upc.acosta.app.entity.tipos.NivelCongestion;
+import com.upc.acosta.app.entity.tipos.MotivoParada;
+import com.upc.acosta.app.entity.tipos.TipoIncidencia;
 import com.upc.acosta.app.error.BadRequestException;
 import com.upc.acosta.app.repository.*;
 import com.upc.acosta.app.service.interfaces.IEventoService;
@@ -78,6 +85,85 @@ public class EventoService implements IEventoService {
     @Override
     @Transactional
     public EventoDTOResponse registrarEvento(Long idViaje, EventoDTORequest request, List<MultipartFile> fotos) {
+        return registrarEvento(idViaje, request, fotos, null, null, null, null, null);
+    }
+
+    @Override
+    @Transactional
+    public EventoDTOResponse registrarEventoParada(Long idViaje, EventoParadaDTORequest request, List<MultipartFile> fotos) {
+        return registrarEvento(
+                idViaje,
+                new EventoDTORequest(
+                        request.codigoEvento(),
+                        request.fechaHoraEvento(),
+                        request.latitud(),
+                        request.longitud(),
+                        request.uuidRegistro(),
+                        request.observacion()
+                ),
+                fotos,
+                request.motivoParada(),
+                null,
+                null,
+                null,
+                null
+        );
+    }
+
+    @Override
+    @Transactional
+    public EventoDTOResponse registrarEventoTrafico(Long idViaje, EventoTraficoDTORequest request, List<MultipartFile> fotos) {
+        return registrarEvento(
+                idViaje,
+                new EventoDTORequest(
+                        request.codigoEvento(),
+                        request.fechaHoraEvento(),
+                        request.latitud(),
+                        request.longitud(),
+                        request.uuidRegistro(),
+                        request.observacion()
+                ),
+                fotos,
+                null,
+                request.nivelCongestion(),
+                request.causaTrafico(),
+                null,
+                null
+        );
+    }
+
+    @Override
+    @Transactional
+    public EventoDTOResponse registrarEventoIncidencia(Long idViaje, EventoIncidenciaDTORequest request, List<MultipartFile> fotos) {
+        return registrarEvento(
+                idViaje,
+                new EventoDTORequest(
+                        request.codigoEvento(),
+                        request.fechaHoraEvento(),
+                        request.latitud(),
+                        request.longitud(),
+                        request.uuidRegistro(),
+                        request.observacion()
+                ),
+                fotos,
+                null,
+                null,
+                null,
+                request.tipoIncidencia(),
+                request.puedeContinuar()
+        );
+    }
+
+    private EventoDTOResponse registrarEvento(
+            Long idViaje,
+            EventoDTORequest request,
+            List<MultipartFile> fotos,
+            MotivoParada motivoParada,
+            NivelCongestion nivelCongestion,
+            CausaTrafico causaTrafico,
+            TipoIncidencia tipoIncidencia,
+            Boolean puedeContinuar
+    ) {
 
         // 1. Validar registro previo del evento
         validarEventoNoRegistrado(request.uuidRegistro());
@@ -92,26 +178,38 @@ public class EventoService implements IEventoService {
         // 4. Validar secuencia y guardar evento
         TipoEvento tipoEvento = buscarTipoEvento(request);
         validarOrdenSecuencia(viaje, tipoEvento);
-        EventoOperacion eventoResponse = eventoRepository.save(requestToEntity(viaje, request, tipoEvento));
+        EventoOperacion evento = requestToEntity(viaje, request, tipoEvento);
+        evento.setMotivoParada(motivoParada);
+        evento.setNivelCongestion(nivelCongestion);
+        evento.setCausaTrafico(causaTrafico);
+        evento.setTipoIncidencia(tipoIncidencia);
+        evento.setPuedeContinuar(puedeContinuar);
+        EventoOperacion eventoResponse = eventoRepository.save(evento);
 
         if (CodigoEvento.LLEGADA_ALMACEN.equals(request.codigoEvento())) {
             actualizarEstados(viaje, EstadoViaje.TERMINADO, EstadoOperacion.TERMINADO);
         }
 
         // 5. Subir fotos; si algo falla, borrar lo ya subido y revertir
+        subirFotosEvento(eventoResponse, archivos);
+
+        return toDTOResponse(eventoResponse);
+    }
+
+    private void subirFotosEvento(EventoOperacion evento, List<MultipartFile> archivos) {
         List<String> subidas = new ArrayList<>();
         try {
             for (MultipartFile archivo : archivos) {
                 String folder = "eventos/%d/%d/%s.%s".formatted(
-                        eventoResponse.getViaje().getId(),
-                        eventoResponse.getId(),
+                        evento.getViaje().getId(),
+                        evento.getId(),
                         UUID.randomUUID(),
                         fotoUtils.obtenerExtension(Objects.requireNonNull(archivo.getContentType())));
                 String ruta = archivoService.subirFoto(archivo,folder);
                 subidas.add(ruta);
 
                 EventoOperacionFoto foto = new EventoOperacionFoto();
-                foto.setEventoOperacion(eventoResponse);
+                foto.setEventoOperacion(evento);
                 foto.setNombreArchivo(archivo.getOriginalFilename());
                 foto.setRutaArchivo(ruta);
                 foto.setTipoContenido(archivo.getContentType());
@@ -121,8 +219,6 @@ public class EventoService implements IEventoService {
             subidas.forEach(archivoService::eliminarArchivo);   // compensación
             throw e;                              // el @Transactional hace rollback
         }
-
-        return toDTOResponse(eventoResponse);
     }
 
     @Override

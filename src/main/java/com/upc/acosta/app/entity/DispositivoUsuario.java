@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity
-@Table(name = "dispositivo_usuario")
+@Table(name = "tb_dispositivos_usuario")
 @Getter
 @Setter
 @NoArgsConstructor

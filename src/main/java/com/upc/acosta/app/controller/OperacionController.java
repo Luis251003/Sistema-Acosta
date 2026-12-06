@@ -66,6 +66,12 @@ public class OperacionController {
         return ResponseEntity.ok(operacionService.actualizar(request, id, user.getId()));
     }
 
+    @PutMapping("/{id}/programar")
+    public ResponseEntity<?> programar(@PathVariable Long id){
+        operacionService.programarOperacion(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+
     @PutMapping("/{id}/cancelar")
     public ResponseEntity<?> cancelar(@PathVariable Long id, @RequestBody String observacion){
         operacionService.cancelarOperacion(id,observacion);

@@ -76,6 +76,11 @@ CREATE TABLE IF NOT EXISTS tb_eventos_operacion (
       id_viaje            BIGINT        NOT NULL,
       uuid_registro       VARCHAR(36)   NOT NULL,
       id_tipo_evento      BIGINT        NOT NULL,
+      motivo_parada       VARCHAR(20),
+      nivel_congestion    VARCHAR(20),
+      causa_trafico       VARCHAR(20),
+      tipo_incidencia     VARCHAR(20),
+      puede_continuar     BOOLEAN,
 
       PRIMARY KEY (id_evento_operacion),
       CONSTRAINT uk_evento_operacion_uuid UNIQUE (uuid_registro),

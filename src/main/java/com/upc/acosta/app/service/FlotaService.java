@@ -1,13 +1,11 @@
 package com.upc.acosta.app.service;
 
-import com.upc.acosta.app.dto.FlotaDTORequest;
-import com.upc.acosta.app.dto.FlotaDetalleDTORequest;
-import com.upc.acosta.app.dto.FlotaDetalleDTOResponse;
-import com.upc.acosta.app.dto.FlotaDTOResponse;
+import com.upc.acosta.app.dto.*;
 import com.upc.acosta.app.entity.*;
 import com.upc.acosta.app.entity.tipos.EstadoOperacion;
 import com.upc.acosta.app.entity.tipos.RolDocumento;
 import com.upc.acosta.app.entity.tipos.RolFlota;
+import com.upc.acosta.app.entity.tipos.TipoNotificacion;
 import com.upc.acosta.app.error.BadRequestException;
 import com.upc.acosta.app.error.DataExistException;
 import com.upc.acosta.app.error.NotFoundException;
@@ -18,10 +16,12 @@ import com.upc.acosta.app.repository.IOperacionRepository;
 import com.upc.acosta.app.service.interfaces.IFlotaService;
 import com.upc.acosta.app.service.interfaces.IDocumentoService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +32,8 @@ public class FlotaService implements IFlotaService {
     private final IConductorRepository conductorRepo;
     private final ICamionRepository camionRepo;
     private final IDocumentoService documentoService;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     private FlotaDTOResponse entityToResponse(Flota flota){
         List<FlotaDetalleDTOResponse> detalles = flota.getDetalles().stream()
@@ -104,7 +106,11 @@ public class FlotaService implements IFlotaService {
                         "No se encontró una flota para la operación con ID: " + flota.idOperacion()
                 ));
 
-        validarDisponibilidad(flotaExistente.getOperacion(), flota);
+        Operacion operacion = flotaExistente.getOperacion();
+        validarDisponibilidad(operacion, flota);
+
+        // Conductor -> camión, antes del clear
+        Map<Long, Long> antes = camionPorConductor(flotaExistente);
 
         flotaExistente.getDetalles().clear();
         flotaRepo.flush();
@@ -114,6 +120,29 @@ public class FlotaService implements IFlotaService {
         }
 
         Flota flotaActualizada = flotaRepo.saveAndFlush(flotaExistente);
+
+        // Solo se notifica si el conductor ya conoce el servicio
+        if (operacion.getEstado() == EstadoOperacion.PROGRAMADO) {
+            Map<Long, Long> despues = camionPorConductor(flotaActualizada);
+
+            Set<Long> retirados = new HashSet<>(antes.keySet());
+            retirados.removeAll(despues.keySet());
+
+            Set<Long> nuevos = new HashSet<>(despues.keySet());
+            nuevos.removeAll(antes.keySet());
+
+            // Siguen en la flota pero con otro camión
+            Set<Long> camionCambiado = despues.entrySet().stream()
+                    .filter(e -> antes.containsKey(e.getKey()))
+                    .filter(e -> !Objects.equals(antes.get(e.getKey()), e.getValue()))
+                    .map(Map.Entry::getKey)
+                    .collect(Collectors.toSet());
+
+            publicar(operacion.getId(), TipoNotificacion.SERVICIO_RETIRADO, retirados);
+            publicar(operacion.getId(), TipoNotificacion.SERVICIO_PROGRAMADO, nuevos);
+            publicar(operacion.getId(), TipoNotificacion.SERVICIO_MODIFICADO, camionCambiado);
+        }
+
         return entityToResponse(flotaActualizada);
     }
 
@@ -225,5 +254,28 @@ public class FlotaService implements IFlotaService {
                 throw new BadRequestException("El camión no puede repetirse en los detalles de la flota");
             }
         }
+    }
+
+    // Helper: no publica si no hay conductores
+    private void publicar(Long idOperacion, TipoNotificacion tipo, Set<Long> ids) {
+        if (!ids.isEmpty()) {
+            eventPublisher.publishEvent(new NotificacionOperacionEvent(idOperacion, tipo, ids));
+        }
+    }
+
+    // Conductores de la flota actual de la operación
+    private Set<Long> idsConductores(Flota flota) {
+        return flota.getDetalles().stream()
+                .map(d -> d.getConductor().getId())
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    private Map<Long, Long> camionPorConductor(Flota flota) {
+        return flota.getDetalles().stream()
+                .collect(Collectors.toMap(
+                        d -> d.getConductor().getId(),
+                        d -> d.getCamion().getId(),
+                        (a, b) -> a // por si un conductor apareciera dos veces
+                ));
     }
 }

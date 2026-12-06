@@ -1,5 +1,9 @@
 package com.upc.acosta.app.entity;
 
+import com.upc.acosta.app.entity.tipos.CausaTrafico;
+import com.upc.acosta.app.entity.tipos.MotivoParada;
+import com.upc.acosta.app.entity.tipos.NivelCongestion;
+import com.upc.acosta.app.entity.tipos.TipoIncidencia;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -45,6 +49,25 @@ public class EventoOperacion {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_tipo_evento", nullable = false)
     private TipoEvento tipoEvento;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "motivo_parada", length = 20)
+    private MotivoParada motivoParada;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "nivel_congestion", length = 20)
+    private NivelCongestion nivelCongestion;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "causa_trafico", length = 20)
+    private CausaTrafico causaTrafico;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_incidencia", length = 20)
+    private TipoIncidencia tipoIncidencia;
+
+    @Column(name = "puede_continuar")
+    private Boolean puedeContinuar; // Boolean, no boolean: null = no aplica
 
     public EventoOperacion(LocalDateTime fechaHoraEvento, BigDecimal latitud, BigDecimal longitud, String uuidRegistro, Viaje viaje, TipoEvento tipoEvento){
         this.fechaHoraEvento = fechaHoraEvento;
