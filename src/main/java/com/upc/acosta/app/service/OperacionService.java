@@ -5,18 +5,22 @@ import com.upc.acosta.app.entity.*;
 import com.upc.acosta.app.entity.tipos.EstadoOperacion;
 import com.upc.acosta.app.entity.tipos.EstadoReserva;
 import com.upc.acosta.app.entity.tipos.MetodoResolucion;
+import com.upc.acosta.app.entity.tipos.TipoNotificacion;
 import com.upc.acosta.app.error.BadRequestException;
 import com.upc.acosta.app.error.NotFoundException;
 import com.upc.acosta.app.repository.*;
 import com.upc.acosta.app.service.interfaces.*;
 import com.upc.acosta.app.specification.OperacionSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,12 +29,15 @@ public class OperacionService implements IOperacionService {
     private final IOperacionRepository operacionRepository;
     private final ICodigoOperacionRepository codigoOperacionRepository;
     private final IPuntoOrigenRepository puntoOrigenRepository;
+    private final IFlotaRepository flotaRepository;
 
     private final ICodigoOperacionService codigoOperacionService;
     private final IClienteService clienteService;
     private final IUbicacionService ubicacionService;
 
-    //METODO DE MAPEO
+    private final ApplicationEventPublisher eventPublisher;
+
+    // METODOS DE MAPEO
     private OperacionDTOResponse entityToResponse(Operacion bean){
         return new OperacionDTOResponse(
                 bean.getId(),
@@ -91,6 +98,8 @@ public class OperacionService implements IOperacionService {
 
         return new OperacionCompletaDTOResponse(entityToResponse(bean), flotaResponse);
     }
+
+    // METODOS CRUD
 
     @Override
     @Transactional
@@ -163,10 +172,23 @@ public class OperacionService implements IOperacionService {
         return entityToDetalleResponse(operacion);
     }
 
+    // METODOS DE NOTIFICACION
+
     @Override
-    @Transactional(readOnly = true)
-    public String buscarCodigoXId(Long id){
-        return operacionRepository.buscarCodigoXId(id).orElseThrow(()->new NotFoundException("El codigo de la operación con ID:" + id + " no ha sido encontrado"));
+    @Transactional
+    public void programarOperacion(Long idOperacion) {
+        // Obtener operacion por ID
+        Operacion operacion = operacionRepository.findById(idOperacion)
+                .orElseThrow(() -> new NotFoundException("Operación con ID: " + idOperacion + " no encontrada"));
+
+        // Modificamos el estado de la operación
+        operacion.setEstado(EstadoOperacion.PROGRAMADO);
+
+        // Guaradamos la operación
+        operacionRepository.save(operacion);
+
+        // Publicamos el evento
+        publicar(operacion.getId(),TipoNotificacion.SERVICIO_PROGRAMADO,idsConductores(operacion));
     }
 
     @Override
@@ -192,6 +214,19 @@ public class OperacionService implements IOperacionService {
 
         //Guardamos los cambios
         operacionRepository.save(operacion);
+
+        // Solo se avisa si el conductor ya sabía del servicio
+        if (estado == EstadoOperacion.PROGRAMADO) {
+            publicar(operacion.getId(), TipoNotificacion.SERVICIO_CANCELADO, idsConductores(operacion));
+        }
+    }
+
+    // METODOS HELPERS PUBLICOS
+
+    @Override
+    @Transactional(readOnly = true)
+    public String buscarCodigoXId(Long id){
+        return operacionRepository.buscarCodigoXId(id).orElseThrow(()->new NotFoundException("El codigo de la operación con ID:" + id + " no ha sido encontrado"));
     }
 
     private ResultadoOrigen resolverResultadoOrigen(ResultadoOrigen resultado) {
@@ -233,5 +268,21 @@ public class OperacionService implements IOperacionService {
                 : bean.observacion().trim());
         operacion.setPuntoOrigen(resultadoOrigen.punto());
         operacion.setMetodoResolucion(resultadoOrigen.metodo());
+    }
+
+    // Helper: no publica si no hay conductores
+    private void publicar(Long idOperacion, TipoNotificacion tipo, Set<Long> ids) {
+        if (!ids.isEmpty()) {
+            eventPublisher.publishEvent(new NotificacionOperacionEvent(idOperacion, tipo, ids));
+        }
+    }
+
+    // Conductores de la flota actual de la operación
+    private Set<Long> idsConductores(Operacion op) {
+        return flotaRepository.findByOperacion_Id(op.getId())
+                .map(f -> f.getDetalles().stream()
+                        .map(d -> d.getConductor().getId())
+                        .collect(Collectors.toSet()))
+                .orElse(Set.of());
     }
 }

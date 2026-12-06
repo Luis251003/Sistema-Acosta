@@ -8,8 +8,11 @@ import com.upc.acosta.app.entity.UbigeoDistrito;
 import com.upc.acosta.app.entity.Viaje;
 import com.upc.acosta.app.entity.tipos.EstadoViaje;
 import com.upc.acosta.app.error.NotFoundException;
+import com.upc.acosta.app.repository.IConductorRepository;
 import com.upc.acosta.app.repository.IViajeRepository;
+import com.upc.acosta.app.security.UsuarioPrincipal;
 import com.upc.acosta.app.service.interfaces.IViajeService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,9 +24,11 @@ import java.util.List;
 public class ViajeService implements IViajeService {
 
     private final IViajeRepository viajeRepository;
+    private final IConductorRepository conductorRepository;
 
-    public ViajeService(IViajeRepository viajeRepository) {
+    public ViajeService(IViajeRepository viajeRepository, IConductorRepository conductorRepository) {
         this.viajeRepository = viajeRepository;
+        this.conductorRepository = conductorRepository;
     }
 
     private ViajeDTOResponse entityToResponse(Viaje viaje) {
@@ -119,7 +124,20 @@ public class ViajeService implements IViajeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ViajeDTOResponse> listarViajesXConductor(Long idConductor) {
+    public List<ViajeDTOResponse> listarViajesXConductor(UsuarioPrincipal user, Long idConductor) {
+        boolean esAdmin = user.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+
+        if (!esAdmin) {
+            Long idConductorAutenticado = conductorRepository.findByUsuarioId(user.getId())
+                    .map(conductor -> conductor.getId())
+                    .orElseThrow(() -> new AccessDeniedException("El usuario autenticado no está asociado a un conductor"));
+
+            if (!idConductorAutenticado.equals(idConductor)) {
+                throw new AccessDeniedException("No tienes permiso para consultar los viajes de este conductor");
+            }
+        }
+
         List<Viaje> viajes = viajeRepository.listarXConductor(
                 idConductor,
                 List.of(EstadoViaje.PROGRAMADO, EstadoViaje.EN_CURSO)

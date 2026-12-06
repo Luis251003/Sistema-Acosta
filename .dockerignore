@@ -2,4 +2,5 @@ target/
 .git
 .idea/
 .vscode/
+secrets/
 *.iml
