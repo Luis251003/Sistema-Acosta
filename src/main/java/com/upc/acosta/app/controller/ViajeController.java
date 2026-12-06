@@ -2,12 +2,14 @@ package com.upc.acosta.app.controller;
 
 import com.upc.acosta.app.dto.EventoDTORequest;
 import com.upc.acosta.app.dto.EventoDTOResponse;
+import com.upc.acosta.app.security.UsuarioPrincipal;
 import com.upc.acosta.app.service.EventoService;
 import com.upc.acosta.app.service.ViajeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,8 +28,8 @@ public class ViajeController {
     }
 
     @GetMapping("/conductor/{id}")
-    public ResponseEntity<?> listarXConductor(@PathVariable Long id){
-        return ResponseEntity.ok(viajeService.listarViajesXConductor(id));
+    public ResponseEntity<?> listarXConductor(@AuthenticationPrincipal UsuarioPrincipal user, @PathVariable Long id){
+        return ResponseEntity.ok(viajeService.listarViajesXConductor(user,id));
     }
 
     @GetMapping("/{id}")
