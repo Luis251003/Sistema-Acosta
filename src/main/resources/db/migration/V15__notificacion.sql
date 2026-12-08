@@ -3,7 +3,7 @@
 -- AUTOR: LUIS CABRERA
 
 CREATE TABLE IF NOT EXISTS tb_notificaciones (
-      id_notificacion    BIGINT       PRIMARY KEY,
+      id_notificacion    BIGINT       NOT NULL AUTO_INCREMENT,
       id_usuario         BIGINT       NOT NULL REFERENCES tb_usuarios(id_usuario),
       id_operacion       BIGINT       NOT NULL REFERENCES tb_operaciones(id_operacion),
       tipo               VARCHAR(30)  NOT NULL,
@@ -16,16 +16,21 @@ CREATE TABLE IF NOT EXISTS tb_notificaciones (
       fecha_envio_push   TIMESTAMP,
       enviado_at         TIMESTAMP    NOT NULL,
       created_at         TIMESTAMP    NOT NULL DEFAULT NOW(),
-      updated_at         TIMESTAMP    NOT NULL DEFAULT NOW()
+      updated_at         TIMESTAMP    NOT NULL DEFAULT NOW(),
+
+      PRIMARY KEY (id_notificacion)
+
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS tb_dispositivos_usuario (
-     id_dispositivo     BIGINT       PRIMARY KEY,
+     id_dispositivo     BIGINT       NOT NULL AUTO_INCREMENT,
      id_usuario         BIGINT       NOT NULL REFERENCES tb_usuarios(id_usuario),
      token_fcm          VARCHAR(255) NOT NULL UNIQUE,
      activo             BOOLEAN      NOT NULL DEFAULT TRUE,
      created_at         TIMESTAMP    NOT NULL DEFAULT NOW(),
-     updated_at         TIMESTAMP    NOT NULL DEFAULT NOW()
+     updated_at         TIMESTAMP    NOT NULL DEFAULT NOW(),
+
+     PRIMARY KEY (id_dispositivo)
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
